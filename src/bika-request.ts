@@ -1,12 +1,28 @@
 import axios from "axios";
+import type { StringMap } from "breeze-plugin-kit";
 import latestCover from "../assets/cat_latest.jpg";
 import randomCover from "../assets/cat_random.jpg";
 import type { BikaRequestPayload } from "./bika-types";
-import client, { buildCacheKey, readCache } from "./client";
+import { toStringMap } from "./bika-utils";
+import client, { buildCacheKey, getApiBase, readCache } from "./client";
 
 function toUpperMethod(method: unknown): string {
   const value = String(method || "GET").trim();
   return (value || "GET").toUpperCase();
+}
+
+export async function getHomeCategories(): Promise<StringMap[]> {
+  const response = await bikaRequest({
+    url: `${await getApiBase()}categories`,
+    method: "GET",
+    cache: true,
+  });
+  const { categories } = toStringMap(toStringMap(response).data);
+  return Array.isArray(categories)
+    ? categories.filter(
+        (item): item is StringMap => !!item && typeof item === "object" && !Array.isArray(item),
+      )
+    : [];
 }
 
 /**
