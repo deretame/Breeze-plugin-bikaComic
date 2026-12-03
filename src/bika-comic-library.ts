@@ -221,10 +221,14 @@ export async function getHomeData(_payload: BikaHomePayload = {}): Promise<Funct
   const navItems = [
     toActionItem({
       title: "最近更新",
+      coverUrl: "bika:cat_latest.jpg",
+      coverPath: "cat_latest.jpg",
       action: await buildHomeAction({ title: "最近更新" } as StringMap, authorization),
     }),
     toActionItem({
       title: "随机本子",
+      coverUrl: "bika:cat_random.jpg",
+      coverPath: "cat_random.jpg",
       action: await buildHomeAction({ title: "随机本子" } as StringMap, authorization),
     }),
     ...categoryNavItems,

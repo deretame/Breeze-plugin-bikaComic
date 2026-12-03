@@ -1,4 +1,6 @@
 import axios from "axios";
+import latestCover from "../assets/cat_latest.jpg";
+import randomCover from "../assets/cat_random.jpg";
 import type { BikaRequestPayload } from "./bika-types";
 import client, { buildCacheKey, readCache } from "./client";
 
@@ -114,6 +116,8 @@ export async function fetchImageBytes({
   timeoutMs?: number;
 } = {}) {
   const targetUrl = url.trim();
+  if (targetUrl === "bika:cat_latest.jpg") return latestCover;
+  if (targetUrl === "bika:cat_random.jpg") return randomCover;
   if (!targetUrl) throw new Error("url 不能为空");
 
   const { host } = new URL(targetUrl);
