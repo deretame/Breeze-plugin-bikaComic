@@ -214,7 +214,7 @@ export async function getHomeData(_payload: BikaHomePayload = {}): Promise<Funct
     BIKA_HOME_SHORTCUTS.map(async ({ title, coverPath }) =>
       toActionItem({
         title,
-        coverUrl: `bika:${coverPath}`,
+        coverUrl: `https://raw.githubusercontent.com/deretame/Breeze-plugin-bikaComic/269483fea590e0546d6c59f86bdc2a80b2c841d8/assets/${coverPath}`,
         coverPath,
         action: await buildHomeAction({ title }, authorization),
       }),

@@ -19,7 +19,6 @@ export function createRspackConfig({
     devtool: false,
     module: {
       rules: [
-        { test: /\.jpg$/, type: "asset/bytes" },
         {
           test: /\.tsx?$/,
           exclude: /node_modules/,
