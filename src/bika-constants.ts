@@ -37,9 +37,12 @@ export const BIKA_SEARCH_CATEGORY_OPTIONS = [
   "重口地帶",
 ];
 
+export const BIKA_HOME_SHORTCUTS = [
+  { title: "最近更新", coverPath: "cat_latest.jpg" },
+  { title: "随机本子", coverPath: "cat_random.jpg" },
+];
+
 export const BIKA_HOME_CATEGORY_OPTIONS = [
-  "最近更新",
-  "随机本子",
   "援助嗶咔",
   "嗶咔小禮物",
   "小電影",

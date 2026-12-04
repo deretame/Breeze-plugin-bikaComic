@@ -19,8 +19,9 @@ import {
   toHomeChip,
   toSortKeyword,
 } from "./bika-comic-shared";
+import { BIKA_HOME_SHORTCUTS } from "./bika-constants";
 import { buildBikaImageUrl } from "./bika-image";
-import { bikaRequest } from "./bika-request";
+import { bikaRequest, getHomeCategories } from "./bika-request";
 import type {
   BikaFavoriteFolderPayload,
   BikaFavoritePayload,
@@ -182,12 +183,8 @@ export async function searchComic(payload: BikaSearchPayload = {}): Promise<Sear
 
 export async function getHomeData(_payload: BikaHomePayload = {}): Promise<FunctionPageContract> {
   const apiBase = await getApiBase();
-  const [categoriesResponse, keywordsResponse] = await Promise.all([
-    bikaRequest({
-      url: `${apiBase}categories`,
-      method: "GET",
-      cache: true,
-    }),
+  const [categories, keywordsResponse] = await Promise.all([
+    getHomeCategories(),
     bikaRequest({
       url: `${apiBase}keywords`,
       method: "GET",
@@ -195,11 +192,6 @@ export async function getHomeData(_payload: BikaHomePayload = {}): Promise<Funct
     }),
   ]);
 
-  const categoriesData = toStringMap(toStringMap(categoriesResponse).data);
-  const categoriesRaw = Array.isArray(categoriesData.categories) ? categoriesData.categories : [];
-  const categories: StringMap[] = categoriesRaw.filter(
-    (item): item is StringMap => !!item && typeof item === "object" && !Array.isArray(item),
-  );
   const authorization = String(await loadPluginSetting("auth.authorization", ""));
   const keywordsData = toStringMap(toStringMap(keywordsResponse).data);
   const keywordItems = Array.isArray(keywordsData.keywords)
@@ -218,17 +210,17 @@ export async function getHomeData(_payload: BikaHomePayload = {}): Promise<Funct
     }),
   );
 
-  const navItems = [
-    toActionItem({
-      title: "最近更新",
-      action: await buildHomeAction({ title: "最近更新" } as StringMap, authorization),
-    }),
-    toActionItem({
-      title: "随机本子",
-      action: await buildHomeAction({ title: "随机本子" } as StringMap, authorization),
-    }),
-    ...categoryNavItems,
-  ];
+  const shortcuts = await Promise.all(
+    BIKA_HOME_SHORTCUTS.map(async ({ title, coverPath }) =>
+      toActionItem({
+        title,
+        coverUrl: `https://raw.githubusercontent.com/deretame/Breeze-plugin-bikaComic/269483fea590e0546d6c59f86bdc2a80b2c841d8/assets/${coverPath}`,
+        coverPath,
+        action: await buildHomeAction({ title }, authorization),
+      }),
+    ),
+  );
+  const navItems = [...shortcuts, ...categoryNavItems];
 
   return {
     source: BIKA_PLUGIN_ID,
@@ -393,7 +385,7 @@ export async function getFunctionPage(
   if (id === "navigation") {
     const home = await getHomeData(payload as BikaHomePayload);
     const data = toStringMap(home.data);
-    const blocked = new Set(toStrList(await loadPluginSetting("home.blockedCategories", [])));
+    const blocked = new Set(boolKeyList(await loadPluginSetting("home.blockedCategories", [])));
     const items = (Array.isArray(data.navItems) ? data.navItems : []).filter((item: StringMap) => {
       const title = String(item?.title ?? "").trim();
       if (blocked.has(title)) {
