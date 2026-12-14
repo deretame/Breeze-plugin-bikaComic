@@ -17,9 +17,14 @@ import {
   setEchHosts,
 } from "breeze-plugin-kit";
 import axios from "axios";
-import { BIKA_HOME_CATEGORY_OPTIONS, BIKA_SEARCH_CATEGORY_OPTIONS } from "./bika-constants";
+import { boolKeyList } from "./bika-comic-shared";
+import {
+  BIKA_HOME_CATEGORY_OPTIONS,
+  BIKA_HOME_SHORTCUTS,
+  BIKA_SEARCH_CATEGORY_OPTIONS,
+} from "./bika-constants";
 import { buildBikaImageUrl } from "./bika-image";
-import { bikaRequest } from "./bika-request";
+import { bikaRequest, getHomeCategories } from "./bika-request";
 import type { BikaLoginPayload } from "./bika-types";
 import { sanitizePath, toBool, toNum, toStrList, toStringMap } from "./bika-utils";
 import {
@@ -129,6 +134,7 @@ export async function getSettingsBundle(): Promise<SettingsBundleContract> {
     slowDownload,
     blockedCategories,
     blockedHomeCategories,
+    homeCategories,
   ] = await Promise.all([
     loadPluginSetting("auth.account", ""),
     loadPluginSetting("auth.password", ""),
@@ -137,9 +143,17 @@ export async function getSettingsBundle(): Promise<SettingsBundleContract> {
     loadPluginSetting("download.slow", false),
     loadPluginSetting("search.blockedCategories", []),
     loadPluginSetting("home.blockedCategories", []),
+    getHomeCategories().catch(() => []),
   ]);
 
   const legacyHost = await isLegacyHost();
+  const selectedHomeCategories = boolKeyList(blockedHomeCategories);
+  const titles = homeCategories.map((item) => String(item.title ?? "").trim()).filter(Boolean);
+  const homeOptions = new Set([
+    ...BIKA_HOME_SHORTCUTS.map((item) => item.title),
+    ...(titles.length ? titles : BIKA_HOME_CATEGORY_OPTIONS),
+    ...selectedHomeCategories,
+  ]);
 
   return {
     source: BIKA_PLUGIN_ID,
@@ -195,7 +209,7 @@ export async function getSettingsBundle(): Promise<SettingsBundleContract> {
               key: "home.blockedCategories",
               kind: "multiChoice",
               label: "首页屏蔽",
-              options: BIKA_HOME_CATEGORY_OPTIONS.map((item) => ({
+              options: [...homeOptions].map((item) => ({
                 label: item,
                 value: item,
               })),
@@ -228,7 +242,7 @@ export async function getSettingsBundle(): Promise<SettingsBundleContract> {
         "image.quality": String(imageQuality ?? "original"),
         "download.slow": toBool(slowDownload, false),
         "search.blockedCategories": toStrList(blockedCategories),
-        "home.blockedCategories": toStrList(blockedHomeCategories),
+        "home.blockedCategories": selectedHomeCategories,
       },
       canLogin: true,
     },
